@@ -2,10 +2,10 @@
 let reminderEditor=null,reminderSequence=0;
 const reminderDate=t=>new Date(t).toLocaleString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 function reminderSupported(){return !!window.NativeSky&&typeof NativeSky.getReminders==='function'&&typeof NativeSky.scheduleReminder==='function';}
-function showReminderEditor(s,time=+now(),name=s.name){
+function showReminderEditor(s,time=+now(),name=s.name,backToTrack){
  const b=openSheet('设置观测提醒'),date=el('input'),lead=el('select'),status=el('p',undefined,'copy'),actual=Date.now(),past=time<actual+60000;
  date.type='datetime-local';date.id='reminderTime';date.value=SkyReminders.localInput(past?actual+1800000:time);date.setAttribute('aria-label','观测日期与时间');
- lead.id='reminderLead';lead.setAttribute('aria-label','提前提醒');for(const minutes of [0,10,30,60]){const option=el('option',minutes?'提前 '+minutes+' 分钟':'观测时刻');option.value=String(minutes);lead.append(option);}lead.value='10';
+ lead.id='reminderLead';lead.setAttribute('aria-label','提前提醒');for(const minutes of [0,10,30,60]){const option=el('option',minutes?'提前 '+minutes+' 分钟':'观测时刻');option.value=String(minutes);lead.append(option);}lead.value=SkyReminders.parseInput(date.value)-actual>=11*60000?'10':'0';
  const location={lat:cfg.lat,lon:cfg.lon,place:cfg.place},token=++reminderSequence;
  b.append(el('div',name,'tag'),el('p','提醒地点：'+location.place+'（'+location.lat.toFixed(2)+'°, '+location.lon.toFixed(2)+'°）','copy'));
  if(past)b.append(el('p','所选时间已过或太近，已预填 30 分钟后；请确认观测时刻。','copy'));
@@ -13,7 +13,7 @@ function showReminderEditor(s,time=+now(),name=s.name){
  b.append(el('label','观测日期与时间（手机本地时区）'),date,el('label','提前提醒'),lead,el('p','本机通知，无需联网。系统省电可能延后投递；重启后会恢复待提醒。超过观测时刻一小时不再发出通知。','copy'),status);
  const save=button('保存提醒',()=>{try{const record=SkyReminders.request({target:s.id,name,time:SkyReminders.parseInput(date.value),lead:Number(lead.value),...location});save.disabled=true;status.textContent='正在保存；如系统请求通知权限，请选择是否允许。';NativeSky.scheduleReminder(JSON.stringify(record),token);}catch(e){save.disabled=false;status.textContent=e.message;}},'primary');
  save.disabled=!reminderSupported()||location.place.includes('示例');if(!reminderSupported())status.textContent='观测提醒需在安卓 App 中使用。';
- b.append(save,button('查看已有提醒',showReminders,'secondary'));reminderEditor={token,status,save};sheetCleanup=()=>{if(reminderEditor?.token===token)reminderEditor=null;};
+ b.append(save,button('查看已有提醒',showReminders,'secondary'));if(backToTrack)b.append(button('返回高度曲线',backToTrack,'secondary'));reminderEditor={token,status,save};sheetCleanup=()=>{if(reminderEditor?.token===token)reminderEditor=null;};
 }
 function nativeReminderResult(token,ok,message){
  if(reminderEditor?.token===token&&reminderEditor.status.isConnected){reminderEditor.save.disabled=false;reminderEditor.status.textContent=String(message);if(ok){showReminders();toast(String(message));}}

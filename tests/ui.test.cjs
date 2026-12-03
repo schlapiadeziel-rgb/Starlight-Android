@@ -24,13 +24,28 @@ search.value='';search.dispatchEvent(new w.Event('input'));click('close');click(
 // Large searches append ordered pages; replaced controls cannot mix old results.
 click('search');search=body().querySelector('input');search.value='HIP';search.dispatchEvent(new w.Event('input'));assert.equal(body().querySelectorAll('.row').length,60);
 const oldMore=body().querySelector('.search-more'),firstName=body().querySelector('.row b').textContent;oldMore.click();assert.equal(body().querySelectorAll('.row').length,120);assert.equal(body().querySelector('.row b').textContent,firstName);assert.equal(w.document.activeElement,body().querySelectorAll('.row')[60].querySelector('button'));assert(body().querySelector('[role=status]').textContent.includes('已显示 120 个'));
+const pageTrigger=body().querySelectorAll('.row')[85].querySelector('button'),sheetForSearch=w.document.getElementById('sheet');
+sheetForSearch.scrollTop=1460;pageTrigger.click();assert.equal(sheetForSearch.scrollTop,0);clickText('返回搜索结果');
+assert.equal(w.document.activeElement,pageTrigger);assert.equal(sheetForSearch.scrollTop,1460);assert.equal(body().querySelectorAll('.row').length,120);assert.equal(search.value,'HIP');
 search.value='M31';search.dispatchEvent(new w.Event('input'));assert.equal(body().querySelectorAll('.row').length,1);assert(!body().querySelector('.search-more'));oldMore.click();assert.equal(body().querySelectorAll('.row').length,1,'stale paging callbacks cannot append previous matches');
 // Horizon filtering happens before paging and preserves the confirmed query.
 const m31= require('node:vm').runInContext("byId.get('M31')",dom.getInternalVMContext()),oldAltitude=m31.alt;
 const horizonButton=body().querySelector('.search-horizon');m31.alt=-1;horizonButton.click();
 assert.equal(horizonButton.getAttribute('aria-pressed'),'true');assert.equal(body().querySelectorAll('.row').length,0);assert(text().includes('均位于地平线下'));
-m31.alt=0;search.dispatchEvent(new w.Event('input'));assert.equal(body().querySelectorAll('.row').length,1);
+clickText('关闭筛选并显示目标');assert.equal(body().querySelectorAll('.row').length,1);assert.equal(search.value,'M31');assert.equal(w.document.activeElement,horizonButton);
+horizonButton.click();search.value='未收录目标xyz';search.dispatchEvent(new w.Event('input'));
+assert(text().includes('没有找到“未收录目标xyz”'));clickText('清空并重新搜索');assert.equal(search.value,'');assert.equal(w.document.activeElement,search);assert.equal(horizonButton.getAttribute('aria-pressed'),'true');
+search.value='M31';m31.alt=0;search.dispatchEvent(new w.Event('input'));assert.equal(body().querySelectorAll('.row').length,1);
 click('close');click('search');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');
+for(const [label,source] of [['浏览太阳系天体','bodies'],['浏览 88 星座','constellations'],['浏览梅西耶 110','deepSky']]){
+ const objects=require('node:vm').runInContext(source,dom.getInternalVMContext()),altitudes=Array.from(objects,o=>o.alt);
+ objects.forEach((o,i)=>{o.alt=i===0?0:-1;});clickText(label);
+ assert.equal(body().querySelectorAll('.row').length,1);assert.equal(body().querySelector('.row b').textContent,objects[0].name);
+ const filter=body().querySelector('.search-horizon');filter.click();assert.equal(body().querySelectorAll('.row').length,objects.length);
+ assert.equal(body().querySelector('.search-category[aria-pressed=true]').textContent,label);filter.click();
+ objects.forEach((o,i)=>{o.alt=altitudes[i];});
+}
+search=body().querySelector('input');search.value='M31';search.dispatchEvent(new w.Event('input'));assert(!body().querySelector('.search-category[aria-pressed=true]'));
 body().querySelector('.search-horizon').click();m31.alt=oldAltitude;
 // The photograph viewer loads the full source and returns to the same object's details.
 click('search');search=body().querySelector('input');search.value='M31';search.dispatchEvent(new w.Event('input'));clickText('查看');clickText('查看观测图细节');
@@ -40,7 +55,8 @@ photoViewport.getBoundingClientRect=()=>({left:0,top:0,width:400,height:300});
 Object.defineProperties(viewPhoto,{naturalWidth:{value:960},naturalHeight:{value:715}});viewPhoto.onload();assert(!viewPhoto.hidden);assert(text().includes('1.0×'));
 const fittedWidth=parseFloat(viewPhoto.style.width);clickText('＋');assert(parseFloat(viewPhoto.style.width)>fittedWidth);assert(text().includes('1.3×'));
 const centeredTransform=viewPhoto.style.transform;photoViewport.onpointerdown({pointerId:1,clientX:200,clientY:150,preventDefault(){}});photoViewport.onpointermove({pointerId:1,clientX:230,clientY:150,preventDefault(){}});assert.notEqual(viewPhoto.style.transform,centeredTransform);photoViewport.onpointerup({pointerId:1});
-clickText('复位');assert.equal(parseFloat(viewPhoto.style.width),fittedWidth);clickText('返回天体资料');assert(body().querySelector('img.deep-photo'));assert.equal(viewPhoto.onload,null,'departing the viewer removes late load callbacks');
+clickText('复位');assert.equal(parseFloat(viewPhoto.style.width),fittedWidth);clickText('返回天体资料');assert(body().querySelector('img.deep-photo'));assert.equal(viewPhoto.onload,null,'departing the viewer removes late load callbacks');clickText('查看 24 小时高度曲线');assert.equal(body().querySelector('polyline').getAttribute('points').split(' ').length,49);const trackSlider=body().querySelector('input[type=range]'),initialTrackTime=trackSlider.getAttribute('aria-valuetext');assert([...body().querySelectorAll('button')].some(b=>b.disabled&&b.textContent.includes('提醒仅支持')));clickText('选中最高采样点');assert.equal(w.document.activeElement,trackSlider);trackSlider.value=12;trackSlider.dispatchEvent(new w.Event('input'));assert.notEqual(trackSlider.getAttribute('aria-valuetext'),initialTrackTime);const chosenTime=trackSlider.getAttribute('aria-valuetext');clickText('提醒我在此时观测');assert(text().includes('仙女座星系'));assert.equal(w.fmt(new w.Date(w.SkyReminders.parseInput(body().querySelector('#reminderTime').value))),chosenTime.split(' · ')[0]);clickText('返回高度曲线');assert.equal(body().querySelector('input[type=range]').getAttribute('aria-valuetext'),chosenTime);clickText('返回天体资料');clickText('分享观测信息');const sharePreview=body().querySelector('textarea');assert(sharePreview.readOnly);assert.match(sharePreview.value,/仙女座星系[\s\S]+UTC[\s\S]+方位角[\s\S]+高度角/);clickText('选中文字以复制');assert.equal(sharePreview.selectionEnd,sharePreview.value.length);clickText('返回天体资料');
+let sharedText=null;w.NativeSky={setCoordinates(){},shareObservation:t=>{sharedText=t;}};clickText('分享观测信息');assert.equal(sharedText,null);const expectedShare=body().querySelector('textarea').value;clickText('选择分享应用');assert.equal(sharedText,expectedShare);delete w.NativeSky;clickText('返回天体资料');clickText('返回搜索结果');assert.equal(body().querySelector('input').value,'M31');
 click('search');search=body().querySelector('input');search.value='M42';search.dispatchEvent(new w.Event('input'));clickText('查看');clickText('查看观测图细节');body().querySelector('.deep-viewport img').onerror();assert(text().includes('图片加载失败'));click('close');
 click('search');clickText('浏览 88 星座');assert.equal(body().querySelectorAll('.row').length,88);
 click('search');search=body().querySelector('input');search.value='六分';search.dispatchEvent(new w.Event('input'));assert(text().includes('六分儀座'));clickText('查看');assert(text().includes('没有收录连线'));clickText('在星图中定位');assert.equal(require('node:vm').runInContext('selected.id',dom.getInternalVMContext()),'conSex');
@@ -59,6 +75,13 @@ click('ar');assert(w.document.getElementById('toast').textContent.includes('新�
 let camera=false,exported=null,checks=0,downloads=0,installs=0,weatherCoords=null,issFetches=0;w.NativeSky={setCoordinates(){},track(){},camera(v){camera=v;},exportNotes(s){exported=s;},importNotes(){},checkUpdate(){checks++},downloadUpdate(){downloads++},installUpdate(){installs++},hasVerifiedUpdate(){return false},fetchWeather(lat,lon){weatherCoords=[lat,lon]},fetchIss(){issFetches++}};
 click('later');click('ar');clickText('开启相机 AR');assert(camera);
 const run=s=>require('node:vm').runInContext(s,dom.getInternalVMContext());
+assert.deepEqual(Array.from(run('[0,22.49,22.5,90,135,180,225,270,315,-0.01,720].map(az=>bearingText(az,0))')),['北 · 0.0°','北 · 22.5°','东北 · 22.5°','东 · 90.0°','东南 · 135.0°','南 · 180.0°','西南 · 225.0°','西 · 270.0°','西北 · 315.0°','北 · 0.0°','北 · 0.0°']);
+assert.equal(run('bearingText(359.9,0,0)'),'北 · 0°');assert.equal(run('bearingText(210,90)'),'天顶附近');assert.equal(run('bearingText(10,-90)'),'天底附近');
+// Fixed observer and epoch: the equatorial target culminates in darkness.
+run("var nightTestCfg=[cfg.lat,cfg.lon];cfg.lat=0;cfg.lon=0;showAltitudeTrack({name:'测试星',id:'test',eq:[1,0,0]},null,new Date('2026-09-22T12:00:00Z'))");
+clickText('选中夜间观测时刻');const nightReadout=body().querySelector('input[type=range]').getAttribute('aria-valuetext');
+const angles=Array.from(nightReadout.matchAll(/高度 (-?[\d.]+)°/g),m=>Number(m[1]));assert.equal(angles.length,2);assert(angles[0]>=20&&angles[1]<=-6);
+run("cfg.lat=89;showAltitudeTrack(byId.get('Moon'),null,new Date('2026-06-21T00:00:00Z'))");assert(text().includes('没有符合条件的采样点'));assert(!Array.from(body().querySelectorAll('button')).some(x=>x.textContent==='选中夜间观测时刻'));run('[cfg.lat,cfg.lon]=nightTestCfg');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");
@@ -72,7 +95,7 @@ const migratedScale=run('calibration.scale');run('nativeCameraReady(62,0)');asse
 run('nativeCameraReady(NaN,0)');click('calibrate');assert(text().includes('设备未报告'));clickText('重置相机视场');assert.equal(run('fov'),45);assert.equal(run('calibration.scale'),1);assert.equal(w.localStorage.getItem('calibration'),null);
 run("nativeCameraStopped('相机不可用');");assert(!w.document.body.classList.contains('ar'));assert(!camera);
 click('search');clickText('🛰 ISS 实时位置');assert.equal(issFetches,1);
-run('nativeIssResult(JSON.stringify({latitude:cfg.lat,longitude:cfg.lon,altitude:410,velocity:27500,timestamp:Date.now()}))');assert(text().includes('仰角 90.0°'));clickText('在星图定位此刻快照');assert.equal(run('selected.id'),'ISS');
+run('nativeIssResult(JSON.stringify({latitude:cfg.lat,longitude:cfg.lon,altitude:410,velocity:27500,timestamp:Date.now()}))');assert(text().includes('天顶附近 · 仰角 90.0°'));clickText('在星图定位此刻快照');assert.equal(run('selected.id'),'ISS');
 run('offset=3600000;calculate()');assert.equal(run('selected'),null);run('offset=0');
 run("nativeIssError('连接失败')");assert.equal(run('issSnapshot'),null);assert.equal(run('selected'),null);
 click('search');clickText('🛰 ISS 实时位置');run('nativeIssResult(JSON.stringify({latitude:cfg.lat,longitude:cfg.lon,altitude:410,velocity:27500,timestamp:Date.now()-30000}))');assert(text().includes('过期'));assert.equal(run('issSnapshot'),null);

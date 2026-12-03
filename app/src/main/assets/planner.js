@@ -27,7 +27,7 @@
    const best=usable.reduce((best,s)=>!best||s.heights[id]>best.heights[id]?s:best,null);
    return {id,windows:slots,best:best?{time:best.time,alt:best.heights[id]}:null};
   });
-  return {start:+start,end:+start+86400000,dark:windows(samples,s=>s.sun<=-18),moonFraction:A.Illumination('Moon',start).phase_fraction,targets};
+  return {start:+start,end:+start+86400000,dark:windows(samples,s=>s.sun<=-18),moonBelowDark:windows(samples,s=>s.sun<=-18&&s.heights.Moon<0),moonFraction:A.Illumination('Moon',start).phase_fraction,targets};
  }
  // An observing hint from forecast samples, not a prediction of actual sky transparency.
  function weatherHints(A,lat,lon,rows,start){
@@ -54,6 +54,27 @@
   const stage=['新月附近','娥眉月 · 渐盈','上弦附近','盈凸月 · 渐盈','满月附近','亏凸月 · 渐亏','下弦附近','残月 · 渐亏'][Math.floor((angle+22.5)/45)%8];
   return {start:+start,angle,fraction,stage,events};
  }
- root.SkyPlanner={build,moonCalendar,weatherHints};
+ function altitudeTrack(A,lat,lon,start,target){
+  const obs=new A.Observer(lat,lon,0),samples=[];
+  for(let i=0;i<=48;i++){
+   const time=+start+i*1800000,t=new Date(time);let alt;
+   if(target.eq){
+    const r=A.Rotation_EQJ_HOR(t,obs).rot;
+    const up=target.eq.reduce((v,c,j)=>v+c*r[j][2],0);
+    alt=Math.asin(Math.max(-1,Math.min(1,up)))*180/Math.PI;
+   }else{
+    const q=A.Equator(target.en,t,obs,true,true);
+    alt=A.Horizon(t,obs,q.ra,q.dec,'normal').altitude;
+   }
+   const solar=target.en==='Sun'?null:A.Equator('Sun',t,obs,true,true);
+   const sun=solar?A.Horizon(t,obs,solar.ra,solar.dec,'normal').altitude:alt;
+   samples.push({time,alt,sun});
+  }
+  return samples;
+ }
+ function nightPeak(samples){
+  return samples.reduce((best,s)=>s.sun<=-6&&s.alt>=20&&(!best||s.alt>best.alt)?s:best,null);
+ }
+ root.SkyPlanner={build,moonCalendar,weatherHints,altitudeTrack,nightPeak};
  if(typeof module!=='undefined')module.exports=root.SkyPlanner;
 })(typeof window==='undefined'?globalThis:window);

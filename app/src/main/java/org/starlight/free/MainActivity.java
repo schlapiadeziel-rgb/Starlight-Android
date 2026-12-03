@@ -107,6 +107,11 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
                 requestPermissions(new String[]{Manifest.permission.CAMERA},6);
             else if(resumed)skyCamera.start();
         });}
+        @JavascriptInterface public void shareObservation(String text){runOnUiThread(()->{
+            if(text==null||text.isEmpty()||text.length()>1024)return;
+            Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,text);
+            try{startActivity(Intent.createChooser(send,"分享观测信息"));}catch(android.content.ActivityNotFoundException e){js("toast('没有可用的分享应用')");}
+        });}
         @JavascriptInterface public void exportNotes(String data){runOnUiThread(()->{
             if(data==null||data.getBytes(StandardCharsets.UTF_8).length>2000000){js("toast('备份过大，无法导出')");return;}
             pendingExport=data;

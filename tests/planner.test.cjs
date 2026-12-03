@@ -28,3 +28,22 @@ for(const date of ['2026-09-22T00:00:00Z','2026-12-30T12:00:00Z','2024-02-29T23:
 }
 assert.throws(()=>P.moonCalendar(A,new Date('invalid')));assert.throws(()=>P.moonCalendar(A,new Date(),100));
 console.log('PASS: lunar event sequence, phase angles, year rollover, leap day and input bounds.');
+
+const moonTrack=P.altitudeTrack(A,0,0,start,{en:'Moon'});
+assert.equal(moonTrack.length,49);assert.equal(moonTrack.at(-1).time,+start+86400000);
+for(const sample of moonTrack)assert.equal(sample.alt,altitude('Moon',sample.time));
+const equatorTrack=P.altitudeTrack(A,0,0,start,{eq:[1,0,0]});
+assert(Math.min(...equatorTrack.map(s=>s.alt))<-85&&Math.max(...equatorTrack.map(s=>s.alt))>85);
+
+const daytime={alt:80,sun:10},low={alt:19.9,sun:-20},edge={alt:20,sun:-6},bright={alt:60,sun:-5.9};
+assert.equal(P.nightPeak([daytime,low,bright]),null);
+assert.equal(P.nightPeak([daytime,low,edge,bright]),edge);
+assert.equal(P.nightPeak([edge,{alt:35,sun:-10}]).alt,35);
+for(const sample of moonTrack)assert.equal(sample.sun,altitude('Sun',sample.time));
+
+assert(p.moonBelowDark.length);
+for(let i=0;i<144;i++){
+ const time=+start+(i+.5)*600000;
+ assert.equal(p.moonBelowDark.some(w=>w.start<=time&&time<w.end),altitude('Sun',time)<=-18&&altitude('Moon',time)<0);
+}
+assert.deepEqual(P.build(A,89,0,new Date('2026-06-21T00:00:00Z')).moonBelowDark,[]);

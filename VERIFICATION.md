@@ -1,3 +1,7 @@
+# 0.3.47 verification — 2026-12-03
+
+The planner regression checks all 144 sample intervals against the solar and lunar altitude predicates and covers polar day. Android notification delivery, the native share chooser and AR pointing accuracy still require physical-device verification.
+
 # Starlight 0.3.46 verification — 2026-11-25
 
 The release workflow runs 34 Node test scripts, camera preview geometry and reminder policy Java checks, then builds and verifies the signed Android APK.
