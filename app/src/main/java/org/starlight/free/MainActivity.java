@@ -1,6 +1,8 @@
 package org.starlight.free;
 
 import android.app.Activity;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.Manifest;
 import android.os.Bundle;
 import android.content.res.Configuration;
@@ -88,7 +90,51 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
     private void saveReminder(JSONObject record,int token){try{ReminderManager.add(this,record);reminderResult(token,true,"提醒已保存，系统可能延后通知");}catch(IllegalArgumentException|IllegalStateException e){reminderResult(token,false,e.getMessage());}catch(Exception e){reminderResult(token,false,"提醒保存失败，请重试");}}
     private void openReminderIntent(){if(!ready||!getIntent().hasExtra("reminder_id"))return;int id=getIntent().getIntExtra("reminder_id",-1);getIntent().removeExtra("reminder_id");JSONObject j=ReminderManager.find(this,id);if(j!=null)js("nativeOpenReminder("+JSONObject.quote(j.toString())+")");else js("toast('这条提醒已删除')");}
     @Override protected void onNewIntent(Intent i){super.onNewIntent(i);setIntent(i);openReminderIntent();}
+    private TextToSpeech guideEngine;
+    private String pendingGuide;
+    private boolean guideReady;
+    private int guideGeneration;
+    private void stopGuideAudio(){
+        pendingGuide=null;
+        if(guideEngine!=null&&guideReady)guideEngine.stop();
+    }
+    private void releaseGuide(){
+        guideGeneration++;pendingGuide=null;guideReady=false;
+        if(guideEngine!=null){guideEngine.shutdown();guideEngine=null;}
+    }
+    private void playGuide(){
+        String utterance=pendingGuide;pendingGuide=null;
+        if(!resumed||utterance==null)return;
+        if(guideEngine.speak(utterance,TextToSpeech.QUEUE_FLUSH,null,"sky-guide")==TextToSpeech.ERROR)
+            js("toast('朗读失败，请检查系统语音设置')");
+    }
+    private void startGuide(String value){
+        if(!resumed||value==null||value.isEmpty()||value.length()>1500)return;
+        pendingGuide=value;
+        if(guideReady){playGuide();return;}
+        if(guideEngine!=null)return;
+        final int generation=++guideGeneration;
+        guideEngine=new TextToSpeech(this,status->web.post(()->{
+            if(generation!=guideGeneration||guideEngine==null)return;
+            Voice best=null;
+            if(status==TextToSpeech.SUCCESS&&guideEngine.getVoices()!=null){
+                for(Voice v:guideEngine.getVoices()){
+                    if(!"zh".equals(v.getLocale().getLanguage())||v.isNetworkConnectionRequired()
+                        ||(v.getFeatures()!=null&&v.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)))continue;
+                    if(best==null||(!"CN".equals(best.getLocale().getCountry())&&"CN".equals(v.getLocale().getCountry())))best=v;
+                }
+            }
+            if(best==null||guideEngine.setVoice(best)!=TextToSpeech.SUCCESS){
+                boolean requested=pendingGuide!=null&&resumed;releaseGuide();
+                if(requested)js("toast('请先在系统语音设置中安装离线中文语音')");
+                return;
+            }
+            guideReady=true;playGuide();
+        }));
+    }
     public class Bridge {
+        @JavascriptInterface public void speakGuide(String text){runOnUiThread(()->startGuide(text));}
+        @JavascriptInterface public void stopGuide(){runOnUiThread(()->stopGuideAudio());}
         @JavascriptInterface public void track(boolean enabled){runOnUiThread(()->{
             tracking=enabled; lastFrame=0; sensors.unregisterListener(MainActivity.this);
             if(enabled){
@@ -212,7 +258,7 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
     @Override public void onProviderEnabled(String p){}
     @Override public void onProviderDisabled(String p){}
     @Override public void onStatusChanged(String p,int s,Bundle b){}
-    @Override protected void onPause(){super.onPause();resumed=false;skyCamera.stop();sensors.unregisterListener(this);locations.removeUpdates(this);js("nativeAppPaused()");web.onPause();web.pauseTimers();}
+    @Override protected void onPause(){super.onPause();resumed=false;stopGuideAudio();skyCamera.stop();sensors.unregisterListener(this);locations.removeUpdates(this);js("nativeAppPaused()");web.onPause();web.pauseTimers();}
     @Override public void onConfigurationChanged(Configuration configuration){
         super.onConfigurationChanged(configuration);
         // The WebView keeps the selected target and time; its resize event updates Canvas.
@@ -223,5 +269,5 @@ public class MainActivity extends Activity implements SensorEventListener, Locat
         }
     }
     @Override protected void onResume(){super.onResume();resumed=true;if(cameraWanted&&checkSelfPermission(Manifest.permission.CAMERA)==PackageManager.PERMISSION_GRANTED)skyCamera.start();if(web!=null){web.onResume();web.resumeTimers();js("nativeAppResumed()");js("nativeRemindersChanged()");}if(tracking)new Bridge().track(true);}
-    @Override protected void onDestroy(){skyCamera.stop();sensors.unregisterListener(this);locations.removeUpdates(this);web.destroy();super.onDestroy();}
+    @Override protected void onDestroy(){releaseGuide();skyCamera.stop();sensors.unregisterListener(this);locations.removeUpdates(this);web.destroy();super.onDestroy();}
 }

@@ -82,6 +82,11 @@ run("var nightTestCfg=[cfg.lat,cfg.lon];cfg.lat=0;cfg.lon=0;showAltitudeTrack({n
 clickText('选中夜间观测时刻');const nightReadout=body().querySelector('input[type=range]').getAttribute('aria-valuetext');
 const angles=Array.from(nightReadout.matchAll(/高度 (-?[\d.]+)°/g),m=>Number(m[1]));assert.equal(angles.length,2);assert(angles[0]>=20&&angles[1]<=-6);
 run("cfg.lat=89;showAltitudeTrack(byId.get('Moon'),null,new Date('2026-06-21T00:00:00Z'))");assert(text().includes('没有符合条件的采样点'));assert(!Array.from(body().querySelectorAll('button')).some(x=>x.textContent==='选中夜间观测时刻'));run('[cfg.lat,cfg.lon]=nightTestCfg');click('close');
+let guideText='',guideStops=0;
+w.NativeSky.speakGuide=t=>guideText=t;w.NativeSky.stopGuide=()=>guideStops++;
+run("details(byId.get('M31'))");assert.equal(guideText,'');body().querySelector('textarea').value='PRIVATE_NOTE';
+clickText('朗读天体导览');assert(guideText.includes('仙女座星系')&&guideText.includes('地平线'));assert(!guideText.includes('PRIVATE_NOTE'));
+clickText('停止朗读');assert.equal(guideStops,1);clickText('查看 24 小时高度曲线');assert.equal(guideStops,2);click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");

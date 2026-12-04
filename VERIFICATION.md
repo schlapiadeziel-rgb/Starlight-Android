@@ -1,3 +1,7 @@
+# 0.3.48 — 2026-12-04
+
+UI regression covers explicit playback, target text, note exclusion and stop on navigation. Audio output and installed Chinese voice compatibility require a physical Android device.
+
 # 0.3.47 verification — 2026-12-03
 
 The planner regression checks all 144 sample intervals against the solar and lunar altitude predicates and covers polar day. Android notification delivery, the native share chooser and AR pointing accuracy still require physical-device verification.
