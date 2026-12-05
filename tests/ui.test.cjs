@@ -87,6 +87,10 @@ w.NativeSky.speakGuide=t=>guideText=t;w.NativeSky.stopGuide=()=>guideStops++;
 run("details(byId.get('M31'))");assert.equal(guideText,'');body().querySelector('textarea').value='PRIVATE_NOTE';
 clickText('朗读天体导览');assert(guideText.includes('仙女座星系')&&guideText.includes('地平线'));assert(!guideText.includes('PRIVATE_NOTE'));
 clickText('停止朗读');assert.equal(guideStops,1);clickText('查看 24 小时高度曲线');assert.equal(guideStops,2);click('close');
+run("var tourFixture=[['Sun',0,60,-26],['A',359,40,0],['B',3,45,1],['C',100,25,1],['D',180,20,2],['E',270,55,1.5],['Low',135,19,-3],['Dim',210,70,2.1]].map(([id,az,alt,mag])=>({id,name:id,az,alt,mag}));");
+assert.equal(run("skyTourStops(tourFixture,-6).map(s=>s.id).join('/')"),'C/D/E/A');
+assert.equal(run("skyTourStops(tourFixture,-5.9).length"),0);
+guideText='';run("addSkyTour(openSheet('测试导览'),tourFixture,-12)");assert.equal(guideText,'');clickText('连续朗读导览');assert(guideText.includes('4 个天体')&&guideText.includes('4、A'));const beforeClose=guideStops;click('close');assert.equal(guideStops,beforeClose+1);
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");

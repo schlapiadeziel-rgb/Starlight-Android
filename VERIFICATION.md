@@ -1,3 +1,7 @@
+# 0.3.49 — 2026-12-05
+
+UI regression checks daylight suppression, magnitude and altitude boundaries, compass-sector diversity, clockwise ordering, explicit playback and stopping on close. Device voice quality, pauses and interruptions need physical testing.
+
 # 0.3.48 — 2026-12-04
 
 UI regression covers explicit playback, target text, note exclusion and stop on navigation. Audio output and installed Chinese voice compatibility require a physical Android device.
