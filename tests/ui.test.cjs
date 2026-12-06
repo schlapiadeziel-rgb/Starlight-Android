@@ -91,6 +91,10 @@ run("var tourFixture=[['Sun',0,60,-26],['A',359,40,0],['B',3,45,1],['C',100,25,1
 assert.equal(run("skyTourStops(tourFixture,-6).map(s=>s.id).join('/')"),'C/D/E/A');
 assert.equal(run("skyTourStops(tourFixture,-5.9).length"),0);
 guideText='';run("addSkyTour(openSheet('测试导览'),tourFixture,-12)");assert.equal(guideText,'');clickText('连续朗读导览');assert(guideText.includes('4 个天体')&&guideText.includes('4、A'));const beforeClose=guideStops;click('close');assert.equal(guideStops,beforeClose+1);
+guideText='';run("addSkyTour(openSheet('测试导览'),tourFixture,-12)");clickText('逐站找星');
+assert(text().includes('第 1 / 4 站 · C'));assert([...body().querySelectorAll('button')].find(b=>b.textContent==='上一站').disabled);assert.equal(guideText,'');
+clickText('朗读本站');assert(guideText.includes('C，'));const priorTourStops=guideStops;clickText('下一站');assert.equal(guideStops,priorTourStops+1);assert(text().includes('第 2 / 4 站 · D'));
+clickText('上一站');assert(text().includes('第 1 / 4 站 · C'));clickText('下一站');clickText('下一站');clickText('下一站');assert(text().includes('第 4 / 4 站 · A'));assert(![...body().querySelectorAll('button')].some(b=>b.textContent==='下一站'));clickText('在星图中定位本站');assert.equal(run('selected.id'),'A');assert(!w.document.getElementById('sheet').open);run('selected=null');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");

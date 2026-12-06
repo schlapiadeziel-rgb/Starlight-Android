@@ -1,3 +1,7 @@
+# 0.3.50 — 2026-12-06
+
+UI regression covers first/last boundaries, forward and reverse navigation, no autoplay, explicit station narration, stop on change and chart target identity. Physical audio and outdoor pointing remain unverified.
+
 # 0.3.49 — 2026-12-05
 
 UI regression checks daylight suppression, magnitude and altitude boundaries, compass-sector diversity, clockwise ordering, explicit playback and stopping on close. Device voice quality, pauses and interruptions need physical testing.
