@@ -94,7 +94,9 @@ guideText='';run("addSkyTour(openSheet('测试导览'),tourFixture,-12)");assert
 guideText='';run("addSkyTour(openSheet('测试导览'),tourFixture,-12)");clickText('逐站找星');
 assert(text().includes('第 1 / 4 站 · C'));assert([...body().querySelectorAll('button')].find(b=>b.textContent==='上一站').disabled);assert.equal(guideText,'');
 clickText('朗读本站');assert(guideText.includes('C，'));const priorTourStops=guideStops;clickText('下一站');assert.equal(guideStops,priorTourStops+1);assert(text().includes('第 2 / 4 站 · D'));
-clickText('上一站');assert(text().includes('第 1 / 4 站 · C'));clickText('下一站');clickText('下一站');clickText('下一站');assert(text().includes('第 4 / 4 站 · A'));assert(![...body().querySelectorAll('button')].some(b=>b.textContent==='下一站'));clickText('在星图中定位本站');assert.equal(run('selected.id'),'A');assert(!w.document.getElementById('sheet').open);run('selected=null');
+clickText('上一站');assert(text().includes('第 1 / 4 站 · C'));clickText('下一站');clickText('下一站');clickText('下一站');assert(text().includes('第 4 / 4 站 · A'));assert(![...body().querySelectorAll('button')].some(b=>b.textContent==='下一站'));clickText('在星图中定位本站');assert.equal(run('selected.id'),'A');assert(!w.document.getElementById('sheet').open);
+const tourReturn=()=>w.document.querySelector('#selection button');assert.equal(tourReturn().textContent,'返回本站');run('calculate()');assert.equal(tourReturn().textContent,'返回本站');tourReturn().click();assert(text().includes('第 4 / 4 站 · A'));clickText('上一站');assert(text().includes('第 3 / 4 站 · E'));
+run("focus(byId.get('M31'))");assert.equal(tourReturn().textContent,'探索 →');run('selected=null');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");
