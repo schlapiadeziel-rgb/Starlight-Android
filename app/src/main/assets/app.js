@@ -423,7 +423,7 @@ $('sheet').addEventListener('close',()=>{if(!$('sheet').open){cleanupSheet();inv
 let selectionReturn=null;
 function selection(s,returnToTour=null){selectionReturn=returnToTour;selected=s;const box=$('selection');box.hidden=false;$('hint').hidden=true;box.replaceChildren();let d=el('div');d.append(el('b',s.name),el('small',s.type+' · '+(s.alt>=0?'地平线上方 ':'地平线下方 ')+Math.abs(s.alt).toFixed(1)+'°'));box.append(d,returnToTour?button('返回本站',returnToTour):button('探索 →',()=>details(s)));invalidateHud();}
 function focus(s,returnToTour=null){selection(s,returnToTour);if(!tracking){az=s.az;alt=Math.max(-85,Math.min(85,s.alt));fov=Math.min(fov,65);roll=0;}if($('sheet').open)$('sheet').close();if(s.alt<0)toast(s.constellation?'星座参考中心在地平线下；部分星可能仍可见':'此天体现在位于地平线下，实际天空不可见');invalidateSky();}
-function details(s,backToSearch){if(s.id==='ISS'){showIss();return;}const b=openSheet(s.name);if(backToSearch)b.append(button('返回搜索结果',backToSearch,'secondary'));b.append(el('div',s.en+' / '+s.type,'tag'));b.append(el('p',s.constellation?('星座缩写 '+s.abbr+'。指向的是连线参考中心，并非星座的官方边界或可观测性判断。'+(s.paths.length?'可在星图的星座连线开关中显示图案。':'此星座没有收录连线，可搜索和定位参考中心。')):s.deepSky?('梅西耶目录 '+s.designation+(s.ngc?' / NGC '+s.ngc:'')+'，'+s.type+'，位于 '+s.con+'。目录亮度是整个天体的总星等，不能直接用来判断肉眼可见性；部分目标需要双筒镜或望远镜。坐标为近似 J2000，不显示距离。'):descriptions[s.id]||('收录于 HYG 星表。所属星座：'+s.con+'。亮度以视星等表示，数值越小越明亮。星图已考虑岁差；恒星自行和大气折射未应用于恒星显示。'),'copy'));const m=el('div',undefined,'metrics');const values=s.constellation?[['参考中心方位角',bearingText(s.az,s.alt)],['参考中心高度角',s.alt.toFixed(1)+'°'],['连线段数',String(s.paths.reduce((n,path)=>n+Math.max(0,path.length-1),0))]]:[['方位角',bearingText(s.az,s.alt)],['高度角',s.alt.toFixed(1)+'°'],[s.deepSky?'目录总星等':'视星等',s.mag.toFixed(2)],['距离',s.deepSky?'未收录':s.color?(s.dist<.1?Math.round(s.dist*149597870.7).toLocaleString()+' km':s.dist.toFixed(2)+' AU'):(s.dist>=100000?'未知':(s.dist*3.26156).toFixed(1)+' 光年')]];for(const [name,val] of values){let d=el('div');d.append(el('small',name),el('b',val));m.append(d);}b.append(m);if(s.deepSky&&deepPhotoSources[s.id]){const info=deepPhotoSources[s.id],photo=el('img');photo.src=info.file;photo.alt=s.name+'的'+info.band;photo.loading='lazy';photo.className='deep-photo';b.append(photo,button('查看观测图细节',()=>showDeepPhoto(s,backToSearch),'secondary'),el('p',info.band+' · '+info.source+'。望远镜图像经波段着色，并在星图中放大显示；并非肉眼颜色、实际视直径或精确画面朝向。来源：'+info.url,'copy'));}if(s.id==='Moon')b.append(el('p','月面照明比例 '+(s.phase*100).toFixed(1)+'%','copy'),button('查看月面细节',showMoonSurface,'primary'),button('月相日历',()=>showMoonCalendar(),'secondary'));
+function details(s,navigation){if(s.id==='ISS'){showIss();return;}const b=openSheet(s.name);if(navigation)b.append(button(navigation.label,navigation.back,'secondary'));b.append(el('div',s.en+' / '+s.type,'tag'));b.append(el('p',s.constellation?('星座缩写 '+s.abbr+'。指向的是连线参考中心，并非星座的官方边界或可观测性判断。'+(s.paths.length?'可在星图的星座连线开关中显示图案。':'此星座没有收录连线，可搜索和定位参考中心。')):s.deepSky?('梅西耶目录 '+s.designation+(s.ngc?' / NGC '+s.ngc:'')+'，'+s.type+'，位于 '+s.con+'。目录亮度是整个天体的总星等，不能直接用来判断肉眼可见性；部分目标需要双筒镜或望远镜。坐标为近似 J2000，不显示距离。'):descriptions[s.id]||('收录于 HYG 星表。所属星座：'+s.con+'。亮度以视星等表示，数值越小越明亮。星图已考虑岁差；恒星自行和大气折射未应用于恒星显示。'),'copy'));const m=el('div',undefined,'metrics');const values=s.constellation?[['参考中心方位角',bearingText(s.az,s.alt)],['参考中心高度角',s.alt.toFixed(1)+'°'],['连线段数',String(s.paths.reduce((n,path)=>n+Math.max(0,path.length-1),0))]]:[['方位角',bearingText(s.az,s.alt)],['高度角',s.alt.toFixed(1)+'°'],[s.deepSky?'目录总星等':'视星等',s.mag.toFixed(2)],['距离',s.deepSky?'未收录':s.color?(s.dist<.1?Math.round(s.dist*149597870.7).toLocaleString()+' km':s.dist.toFixed(2)+' AU'):(s.dist>=100000?'未知':(s.dist*3.26156).toFixed(1)+' 光年')]];for(const [name,val] of values){let d=el('div');d.append(el('small',name),el('b',val));m.append(d);}b.append(m);if(s.deepSky&&deepPhotoSources[s.id]){const info=deepPhotoSources[s.id],photo=el('img');photo.src=info.file;photo.alt=s.name+'的'+info.band;photo.loading='lazy';photo.className='deep-photo';b.append(photo,button('查看观测图细节',()=>showDeepPhoto(s,navigation),'secondary'),el('p',info.band+' · '+info.source+'。望远镜图像经波段着色，并在星图中放大显示；并非肉眼颜色、实际视直径或精确画面朝向。来源：'+info.url,'copy'));}if(s.id==='Moon')b.append(el('p','月面照明比例 '+(s.phase*100).toFixed(1)+'%','copy'),button('查看月面细节',showMoonSurface,'primary'),button('月相日历',()=>showMoonCalendar(),'secondary'));
  if(s.id==='Sun')b.append(button('查看太阳细节',showSunSurface,'primary'));
  if(s.id==='Jupiter')b.append(button('查看木星大气',showJupiterSurface,'primary'));
  if(s.id==='Saturn')b.append(button('查看土星和光环',showSaturnSurface,'primary'));
@@ -438,10 +438,10 @@ function details(s,backToSearch){if(s.id==='ISS'){showIss();return;}const b=open
   },'secondary'),button('停止朗读',()=>NativeSky.stopGuide(),'secondary'));
   sheetCleanup=()=>NativeSky.stopGuide();
  }
- b.append(button('查看 24 小时高度曲线',()=>showAltitudeTrack(s,backToSearch),'secondary'));
- b.append(button('分享观测信息',()=>showObservationShare(s,backToSearch),'secondary'));
+ b.append(button('查看 24 小时高度曲线',()=>showAltitudeTrack(s,navigation),'secondary'));
+ b.append(button('分享观测信息',()=>showObservationShare(s,navigation),'secondary'));
  b.append(button('设置观测提醒',()=>showReminderEditor(s),'secondary'));
- b.append(button(tracking?'引导我找到它':'在星图中定位',()=>focus(s),'primary'));const note=el('textarea');note.placeholder='记录你的观测、想法或纪念…';note.value=notes[s.id]||'';note.maxLength=2000;b.append(el('label','观测笔记（保存在本机）'),note,button(Object.prototype.hasOwnProperty.call(notes,s.id)?'更新收藏与笔记':'收藏并保存笔记',()=>{notes[s.id]=note.value;localStorage.setItem('notes',JSON.stringify(notes));toast('已保存到观测收藏');},'secondary'));if(Object.prototype.hasOwnProperty.call(notes,s.id))b.append(button('取消收藏',()=>{delete notes[s.id];localStorage.setItem('notes',JSON.stringify(notes));details(s,backToSearch);},'secondary'));
+ b.append(button(tracking?'引导我找到它':'在星图中定位',()=>focus(s,navigation?.tour?navigation.back:null),'primary'));const note=el('textarea');note.placeholder='记录你的观测、想法或纪念…';note.value=notes[s.id]||'';note.maxLength=2000;b.append(el('label','观测笔记（保存在本机）'),note,button(Object.prototype.hasOwnProperty.call(notes,s.id)?'更新收藏与笔记':'收藏并保存笔记',()=>{notes[s.id]=note.value;localStorage.setItem('notes',JSON.stringify(notes));toast('已保存到观测收藏');},'secondary'));if(Object.prototype.hasOwnProperty.call(notes,s.id))b.append(button('取消收藏',()=>{delete notes[s.id];localStorage.setItem('notes',JSON.stringify(notes));details(s,navigation);},'secondary'));
 }
 function showAltitudeTrack(target,back,start=now(),index=0){
  const samples=SkyPlanner.altitudeTrack(A,cfg.lat,cfg.lon,start,target);
@@ -474,9 +474,9 @@ function showAltitudeTrack(target,back,start=now(),index=0){
   b.append(el('p','夜间筛选：太阳高度 ≤ −6°，目标高度 ≥ 20°。'+(night?'符合条件时最高的采样点：'+fmt(new Date(night.time))+' · '+night.alt.toFixed(1)+'°。':'这 24 小时没有符合条件的采样点。'),'copy'));
   if(night)b.append(button('选中夜间观测时刻',()=>{slider.value=samples.indexOf(night);update();slider.focus();},'secondary'));
  }
- b.append(slider,readout,button('选中最高采样点',()=>{slider.value=samples.indexOf(best);update();slider.focus();},'secondary'),remind,button('查看所选时刻星图',()=>{stopTrack();offset=samples[Number(slider.value)].time-Date.now();calculate();focus(target);},'primary'),button('返回天体资料',()=>details(target,back),'secondary'));
+ b.append(slider,readout,button('选中最高采样点',()=>{slider.value=samples.indexOf(best);update();slider.focus();},'secondary'),remind,button('查看所选时刻星图',()=>{stopTrack();offset=samples[Number(slider.value)].time-Date.now();calculate();focus(target,back?.tour?back.back:null);},'primary'),button('返回天体资料',()=>details(target,back),'secondary'));
 }
-function showObservationShare(target,backToSearch){
+function showObservationShare(target,navigation){
  calculate();
  const time=now(),scope=target.constellation?'星座参考中心':'观测方向';
  const summary=['星野 · '+target.name,'观测时间（UTC）：'+time.toISOString().slice(0,16).replace('T',' '),
@@ -487,9 +487,9 @@ function showObservationShare(target,backToSearch){
  b.append(preview,el('p','只分享以上文字，不包含地点、坐标或私人笔记。','copy'));
  if(window.NativeSky&&NativeSky.shareObservation)b.append(button('选择分享应用',()=>NativeSky.shareObservation(summary),'primary'));
  else b.append(button('选中文字以复制',()=>{preview.focus();preview.select();},'secondary'));
- b.append(button('返回天体资料',()=>details(target,backToSearch),'secondary'));
+ b.append(button('返回天体资料',()=>details(target,navigation),'secondary'));
 }
-function showDeepPhoto(s,backToSearch){
+function showDeepPhoto(s,navigation){
  const info=deepPhotoSources[s.id];if(!info)return;
  const b=openSheet(s.name+' · 观测图'),viewport=el('div',undefined,'deep-viewport'),photo=el('img'),status=el('p','正在加载观测图…','copy'),controls=el('div',undefined,'moon-controls'),touches=new Map();
  let view=null;
@@ -502,7 +502,7 @@ function showDeepPhoto(s,backToSearch){
  controls.append(button('−',()=>zoom(1/1.25)),button('＋',()=>zoom(1.25)),button('复位',reset));
  controls.children[0].setAttribute('aria-label','缩小观测图');controls.children[1].setAttribute('aria-label','放大观测图');
  for(const control of controls.children)control.disabled=true;
- b.append(viewport,controls,status,el('p',info.band+' · '+info.source+'。这是望远镜波段观测图，不代表肉眼颜色、实际角直径或天空朝向。来源：'+info.url,'copy'),button('返回天体资料',()=>details(s,backToSearch),'secondary'));
+ b.append(viewport,controls,status,el('p',info.band+' · '+info.source+'。这是望远镜波段观测图，不代表肉眼颜色、实际角直径或天空朝向。来源：'+info.url,'copy'),button('返回天体资料',()=>details(s,navigation),'secondary'));
  const pinch=()=>{const a=[...touches.values()],box=bounds();return a.length<2?null:{x:(a[0][0]+a[1][0])/2-box.left,y:(a[0][1]+a[1][1])/2-box.top,distance:Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])};};
  viewport.onpointerdown=e=>{if(!view)return;e.preventDefault();if(viewport.setPointerCapture)viewport.setPointerCapture(e.pointerId);touches.set(e.pointerId,[e.clientX,e.clientY]);};
  viewport.onpointermove=e=>{if(!view||!touches.has(e.pointerId))return;e.preventDefault();const old=touches.get(e.pointerId),before=pinch();touches.set(e.pointerId,[e.clientX,e.clientY]);if(touches.size>=2)view.gesture(before,pinch());else view.pan(e.clientX-old[0],e.clientY-old[1]);paint();};
@@ -632,10 +632,10 @@ $('search').onclick=()=>{
  b.append(input,horizonFilter,button('🛰 ISS 实时位置',showIss,'secondary'),button('太阳系图鉴',showAtlas,'secondary'),...categoryButtons,searchStatus,results);
  function openResult(target,trigger){
   const nodes=Array.from(b.children),sheet=$('sheet'),position=sheet.scrollTop;
-  details(target,()=>{
+  details(target,{label:'返回搜索结果',back:()=>{
    openSheet('探索天空').append(...nodes);
    trigger.focus({preventScroll:true});sheet.scrollTop=position;
-  });
+  }});
   sheet.scrollTop=0;
  }
  function search(){category=null;lastSearchQuery=input.value;renderSearch();}
@@ -704,7 +704,9 @@ function showTourStop(stops,index){
  const s=stops[index],b=openSheet('逐站找星'),progress='第 '+(index+1)+' / '+stops.length+' 站';
  const line=s.name+'，'+bearingText(s.az,s.alt).replace(' · ','，方位角 ').replace('°','度')+'，高度 '+s.alt.toFixed(0)+' 度。';
  const heading=el('h3',progress+' · '+s.name);heading.tabIndex=-1;
- b.append(heading,el('p',line,'copy'),button('在星图中定位本站',()=>focus(s,()=>showTourStop(stops,index)),'primary'));
+ const back=()=>showTourStop(stops,index);
+ b.append(heading,el('p',line,'copy'),button('在星图中定位本站',()=>focus(s,back),'primary'),
+  button('查看本站资料',()=>details(s,{label:'返回本站',back,tour:true}),'secondary'));
  if(window.NativeSky?.speakGuide&&NativeSky.stopGuide){
   b.append(button('朗读本站',()=>NativeSky.speakGuide(progress+'。'+line),'secondary'),button('停止朗读',()=>NativeSky.stopGuide(),'secondary'));
   sheetCleanup=()=>NativeSky.stopGuide();
@@ -804,7 +806,7 @@ function maybeCheckUpdate(){
 }
 function showUpdate(){
  const b=openSheet('应用更新');updateStatus=el('div',undefined,'copy');
- b.append(el('div','STARLIGHT 0.3.51 / 更新','tag'),el('p','可以联网检查 GitHub 上的新版。下载后的 APK 会在本机验证摘要、包名和签名，然后由 Android 系统确认安装；观测记录保留在本机。','copy'),updateStatus);
+ b.append(el('div','STARLIGHT 0.3.52 / 更新','tag'),el('p','可以联网检查 GitHub 上的新版。下载后的 APK 会在本机验证摘要、包名和签名，然后由 Android 系统确认安装；观测记录保留在本机。','copy'),updateStatus);
  if(!window.NativeSky||!NativeSky.checkUpdate){updateStatus.textContent='请在安卓 App 内使用检查更新。';return;}
  if(NativeSky.hasVerifiedUpdate&&NativeSky.hasVerifiedUpdate())b.append(button('安装已下载并验证的版本',()=>NativeSky.installUpdate(),'secondary'));
  b.append(button('检查新版本',()=>{manualUpdate=true;updateStatus.replaceChildren(el('p','正在连接 GitHub 检查版本…','copy'));NativeSky.checkUpdate();},'primary'));
@@ -824,7 +826,7 @@ function appendArtControl(parent){
  range.oninput=()=>{cfg.artStrength=Math.max(0,Math.min(.6,Number(range.value)/100));label.textContent='插画亮度 · '+Math.round(cfg.artStrength*100)+'%';invalidateSky();};range.onchange=()=>{range.oninput();save();};
  parent.append(label,range,el('p','放大时插画会逐渐淡出；有对应插画时，选中的星座或恒星所属星座会突出。降低亮度可以让星点和连线更清楚。','copy'));
 }
-$('help').onclick=()=>{const b=openSheet('把整个星空装进口袋');b.append(el('div','STARLIGHT 0.3.51 / 免费 · 联网观星','tag'),button('检查更新',showUpdate,'secondary'),button(cfg.horizon?'关闭地平遮挡 · 探索下方天体':'开启地平遮挡',()=>{cfg.horizon=!cfg.horizon;save();invalidateSky();$('help').click();},'secondary'),button(cfg.art?'隐藏星座插画':'显示星座插画',()=>{cfg.art=!cfg.art;save();invalidateSky();$('help').click();},'secondary'),button(cfg.galaxy?'隐藏银河摄影':'显示银河摄影',()=>{cfg.galaxy=!cfg.galaxy;save();invalidateSky();$('help').click();},'secondary'),button(cfg.atmosphere?'关闭昼夜大气 · 展示完整星图':'开启真实昼夜大气',()=>{cfg.atmosphere=!cfg.atmosphere;save();invalidateSky();$('help').click();},'secondary'));appendArtControl(b);for(const text of ['右侧「净空」可收起控件，点击「返回」恢复；方向、当前时间和目标仍会保留。系统开启自动旋转后可横屏或竖屏观星。拖动星图探索，双指缩放时目标会随手势中心移动；拖动或双指操作会进入自由探索。点击右侧准星可恢复手机自动跟随，手机背面指向天空。方向传感器需要真机支持，请远离磁性物品。方向由传感器自动计算；齿轮可查看方向状态。','先设置位置。星图默认展示北京示例天空，未设置位置时不能用于当地识星。','默认增强星图在白天也展示恒星，便于探索，不代表肉眼可见；可在此开启昼夜大气模拟。AR 始终使用实际太阳高度控制星点明暗。亮星带有柔和光晕与示意光芒，微弱星点做了屏幕可读性增强；月亮图案使用月面纹理、分级采样和放大示意尺寸，不用于精确月面定位；银河摄影来自 ESO/S. Brunier 的 4000×2000 全景，随地点、时间与视角投影；它是历史长曝光照片，不代表眼前天空或肉眼亮度，照片星点不能点选，识星仍以星表标记为准。不支持该渲染或关闭摄影时显示程序云气；M31、M33、M8、M42 的紫外或红外观测图像会放大叠加，仅供辨认；资料页可打开观测图查看器，双指放大与拖动查看，不代表肉眼颜色、真实大小或朝向；右侧网格按钮显示 J2000 赤道网格与视场圆环；红色虚线为赤道，黄色为 J2000 黄道，绿色为 0h/12h 赤经参考线；赤经、赤纬刻度沿可见网格线标注，缩放会调整疏密，极区减少汇聚的经线；网格采用与恒星相同的坐标变换，不含折射；云量等模型预报可在观测计划页联网查看，不含光污染预测。搜索天体并定位；开启手机指向时会按目标在屏幕上的方位提示方向，目标在画面外时显示边缘箭头。地平线下方的天体以暗色显示，实际天空不可见。','此版本收录 15,598 颗 7 等及更亮的恒星、110 个梅西耶深空目标，计算太阳、月亮与八个地外行星/矮行星。提供 86 个星座连线和北斗七星星群连线，88 个星座均可搜索定位参考中心。','这是独立开发的免费预览版，与 Night Sky 无隶属关系。相机 AR 为实验性的方向传感器叠加，尚不含空间识别、行星 AR 模型、卫星过境预测、云端十亿星库、AI、光污染地图、空间音频或多人同步。手机性能、相机兼容性与方向精度尚待真机测试。','数据：HYG v4.1（CC BY-SA 4.0）；星座连线：johanley（CC0）；星座名称及中心：d3-celestial（BSD 3-Clause）；梅西耶目录：Bretton Wade（MIT，坐标近似 J2000）；天文计算：Astronomy Engine 2.1.19（MIT）。85 个星座插画：Johan Meuris / Stellarium，Free Art License；定位数据：Stellarium，CC BY-SA。插画是艺术示意，不是星座边界；随放大逐渐淡出，选中的星座或亮星所属星座会突出，帮助页可调亮度。银河全景：ESO/S. Brunier，CC BY 4.0；来源 https://www.eso.org/public/images/eso0932a/ ，许可 https://creativecommons.org/licenses/by/4.0/ 。完整许可随源码提供。'])b.append(el('p',text,'copy'));};
+$('help').onclick=()=>{const b=openSheet('把整个星空装进口袋');b.append(el('div','STARLIGHT 0.3.52 / 免费 · 联网观星','tag'),button('检查更新',showUpdate,'secondary'),button(cfg.horizon?'关闭地平遮挡 · 探索下方天体':'开启地平遮挡',()=>{cfg.horizon=!cfg.horizon;save();invalidateSky();$('help').click();},'secondary'),button(cfg.art?'隐藏星座插画':'显示星座插画',()=>{cfg.art=!cfg.art;save();invalidateSky();$('help').click();},'secondary'),button(cfg.galaxy?'隐藏银河摄影':'显示银河摄影',()=>{cfg.galaxy=!cfg.galaxy;save();invalidateSky();$('help').click();},'secondary'),button(cfg.atmosphere?'关闭昼夜大气 · 展示完整星图':'开启真实昼夜大气',()=>{cfg.atmosphere=!cfg.atmosphere;save();invalidateSky();$('help').click();},'secondary'));appendArtControl(b);for(const text of ['右侧「净空」可收起控件，点击「返回」恢复；方向、当前时间和目标仍会保留。系统开启自动旋转后可横屏或竖屏观星。拖动星图探索，双指缩放时目标会随手势中心移动；拖动或双指操作会进入自由探索。点击右侧准星可恢复手机自动跟随，手机背面指向天空。方向传感器需要真机支持，请远离磁性物品。方向由传感器自动计算；齿轮可查看方向状态。','先设置位置。星图默认展示北京示例天空，未设置位置时不能用于当地识星。','默认增强星图在白天也展示恒星，便于探索，不代表肉眼可见；可在此开启昼夜大气模拟。AR 始终使用实际太阳高度控制星点明暗。亮星带有柔和光晕与示意光芒，微弱星点做了屏幕可读性增强；月亮图案使用月面纹理、分级采样和放大示意尺寸，不用于精确月面定位；银河摄影来自 ESO/S. Brunier 的 4000×2000 全景，随地点、时间与视角投影；它是历史长曝光照片，不代表眼前天空或肉眼亮度，照片星点不能点选，识星仍以星表标记为准。不支持该渲染或关闭摄影时显示程序云气；M31、M33、M8、M42 的紫外或红外观测图像会放大叠加，仅供辨认；资料页可打开观测图查看器，双指放大与拖动查看，不代表肉眼颜色、真实大小或朝向；右侧网格按钮显示 J2000 赤道网格与视场圆环；红色虚线为赤道，黄色为 J2000 黄道，绿色为 0h/12h 赤经参考线；赤经、赤纬刻度沿可见网格线标注，缩放会调整疏密，极区减少汇聚的经线；网格采用与恒星相同的坐标变换，不含折射；云量等模型预报可在观测计划页联网查看，不含光污染预测。搜索天体并定位；开启手机指向时会按目标在屏幕上的方位提示方向，目标在画面外时显示边缘箭头。地平线下方的天体以暗色显示，实际天空不可见。','此版本收录 15,598 颗 7 等及更亮的恒星、110 个梅西耶深空目标，计算太阳、月亮与八个地外行星/矮行星。提供 86 个星座连线和北斗七星星群连线，88 个星座均可搜索定位参考中心。','这是独立开发的免费预览版，与 Night Sky 无隶属关系。相机 AR 为实验性的方向传感器叠加，尚不含空间识别、行星 AR 模型、卫星过境预测、云端十亿星库、AI、光污染地图、空间音频或多人同步。手机性能、相机兼容性与方向精度尚待真机测试。','数据：HYG v4.1（CC BY-SA 4.0）；星座连线：johanley（CC0）；星座名称及中心：d3-celestial（BSD 3-Clause）；梅西耶目录：Bretton Wade（MIT，坐标近似 J2000）；天文计算：Astronomy Engine 2.1.19（MIT）。85 个星座插画：Johan Meuris / Stellarium，Free Art License；定位数据：Stellarium，CC BY-SA。插画是艺术示意，不是星座边界；随放大逐渐淡出，选中的星座或亮星所属星座会突出，帮助页可调亮度。银河全景：ESO/S. Brunier，CC BY 4.0；来源 https://www.eso.org/public/images/eso0932a/ ，许可 https://creativecommons.org/licenses/by/4.0/ 。完整许可随源码提供。'])b.append(el('p',text,'copy'));};
 function exportBackup(){
  const text=SkyBackup.encode(notes);
  if(window.NativeSky&&NativeSky.exportNotes){NativeSky.exportNotes(text);return;}

@@ -97,6 +97,10 @@ clickText('朗读本站');assert(guideText.includes('C，'));const priorTourStop
 clickText('上一站');assert(text().includes('第 1 / 4 站 · C'));clickText('下一站');clickText('下一站');clickText('下一站');assert(text().includes('第 4 / 4 站 · A'));assert(![...body().querySelectorAll('button')].some(b=>b.textContent==='下一站'));clickText('在星图中定位本站');assert.equal(run('selected.id'),'A');assert(!w.document.getElementById('sheet').open);
 const tourReturn=()=>w.document.querySelector('#selection button');assert.equal(tourReturn().textContent,'返回本站');run('calculate()');assert.equal(tourReturn().textContent,'返回本站');tourReturn().click();assert(text().includes('第 4 / 4 站 · A'));clickText('上一站');assert(text().includes('第 3 / 4 站 · E'));
 run("focus(byId.get('M31'))");assert.equal(tourReturn().textContent,'探索 →');run('selected=null');
+run("tracking=false;showTourStop([byId.get('M31'),byId.get('M42')],1)");
+clickText('查看本站资料');assert.equal(w.document.getElementById('sheetTitle').textContent,'猎户座大星云');
+clickText('查看 24 小时高度曲线');clickText('返回天体资料');clickText('返回本站');assert(text().includes('第 2 / 2 站 · 猎户座大星云'));
+clickText('查看本站资料');clickText('在星图中定位');assert.equal(run('selected.id'),'M42');tourReturn().click();assert(text().includes('第 2 / 2 站 · 猎户座大星云'));click('close');run('selected=null');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");

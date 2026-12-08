@@ -1,3 +1,7 @@
+# 0.3.52 — 2026-12-08
+
+UI regression covers returning to the same tour stop after reviewing target details and altitude, including the route through chart positioning. Android touch and outdoor pointing still need physical testing.
+
 # 0.3.50 — 2026-12-06
 
 UI regression covers first/last boundaries, forward and reverse navigation, no autoplay, explicit station narration, stop on change and chart target identity. Physical audio and outdoor pointing remain unverified.
