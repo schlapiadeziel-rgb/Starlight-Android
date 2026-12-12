@@ -54,6 +54,19 @@
   const stage=['新月附近','娥眉月 · 渐盈','上弦附近','盈凸月 · 渐盈','满月附近','亏凸月 · 渐亏','下弦附近','残月 · 渐亏'][Math.floor((angle+22.5)/45)%8];
   return {start:+start,angle,fraction,stage,events};
  }
+ function savedTargetPlan(A,lat,lon,start,target){
+  const obs=new A.Observer(lat,lon,0),samples=[];
+  for(let i=0;i<=144;i++){
+   const time=+start+(i+.5)*STEP,t=new Date(time),q=A.Equator('Sun',t,obs,true,true);
+   const sun=A.Horizon(t,obs,q.ra,q.dec,'normal').altitude;
+   const r=A.Rotation_EQJ_HOR(t,obs).rot,up=target.eq.reduce((v,c,j)=>v+c*r[j][2],0);
+   const alt=Math.asin(Math.max(-1,Math.min(1,up)))*180/Math.PI;
+   samples.push({time,alt,sun});
+  }
+  const suitable=s=>s.sun<=-18&&s.alt>=20;
+  const best=samples.slice(0,-1).reduce((b,s)=>suitable(s)&&(!b||s.alt>b.alt)?s:b,null);
+  return {windows:windows(samples,suitable),best};
+ }
  function altitudeTrack(A,lat,lon,start,target){
   const obs=new A.Observer(lat,lon,0),samples=[];
   for(let i=0;i<=48;i++){
@@ -75,6 +88,6 @@
  function nightPeak(samples){
   return samples.reduce((best,s)=>s.sun<=-6&&s.alt>=20&&(!best||s.alt>best.alt)?s:best,null);
  }
- root.SkyPlanner={build,moonCalendar,weatherHints,altitudeTrack,nightPeak};
+ root.SkyPlanner={build,moonCalendar,weatherHints,altitudeTrack,nightPeak,savedTargetPlan};
  if(typeof module!=='undefined')module.exports=root.SkyPlanner;
 })(typeof window==='undefined'?globalThis:window);

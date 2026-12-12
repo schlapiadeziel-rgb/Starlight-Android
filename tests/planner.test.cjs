@@ -47,3 +47,8 @@ for(let i=0;i<144;i++){
  assert.equal(p.moonBelowDark.some(w=>w.start<=time&&time<w.end),altitude('Sun',time)<=-18&&altitude('Moon',time)<0);
 }
 assert.deepEqual(P.build(A,89,0,new Date('2026-06-21T00:00:00Z')).moonBelowDark,[]);
+
+const saved=P.savedTargetPlan(A,0,0,new Date('2026-09-22T12:00:00Z'),{eq:[1,0,0]});
+assert(saved.best.alt>80);assert(saved.best.sun<=-18);
+assert(saved.windows.some(w=>w.start<=saved.best.time&&saved.best.time<w.end));
+assert.deepEqual(P.savedTargetPlan(A,89,0,new Date('2026-06-21T12:00:00Z'),{eq:[0,0,1]}),{windows:[],best:null});
