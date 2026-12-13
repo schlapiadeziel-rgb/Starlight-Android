@@ -103,7 +103,8 @@ clickText('查看 24 小时高度曲线');clickText('返回天体资料');clickT
 clickText('查看本站资料');clickText('在星图中定位');assert.equal(run('selected.id'),'M42');tourReturn().click();assert(text().includes('第 2 / 2 站 · 猎户座大星云'));click('close');run('selected=null');
 run("var originalFavorites=notes;notes={Moon:'',M31:'',M42:''};showSavedPlan(new Date('2026-12-21T12:00:00Z'),'M42')");
 const favorites=body().querySelector('select');assert.equal(favorites.value,'M42');assert.deepEqual(Array.from(favorites.options,o=>o.value),['M31','M42']);
-favorites.value='M31';favorites.dispatchEvent(new w.Event('change'));assert(!body().querySelector('select').disabled);run('notes=originalFavorites');click('close');
+favorites.value='M31';favorites.dispatchEvent(new w.Event('change'));assert(!body().querySelector('select').disabled);clickText('比较收藏天体');assert(text().includes('个收藏目标符合暗夜条件'));assert(!text().includes('月亮'));
+clickText('返回收藏天体计划');assert.equal(body().querySelector('select').value,'M31');run('notes=originalFavorites');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");

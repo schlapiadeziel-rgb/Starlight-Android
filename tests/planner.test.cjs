@@ -52,3 +52,6 @@ const saved=P.savedTargetPlan(A,0,0,new Date('2026-09-22T12:00:00Z'),{eq:[1,0,0]
 assert(saved.best.alt>80);assert(saved.best.sun<=-18);
 assert(saved.windows.some(w=>w.start<=saved.best.time&&saved.best.time<w.end));
 assert.deepEqual(P.savedTargetPlan(A,89,0,new Date('2026-06-21T12:00:00Z'),{eq:[0,0,1]}),{windows:[],best:null});
+
+const batchStart=new Date('2026-09-22T12:00:00Z'),batch=P.savedTargetPlans(A,0,0,batchStart,[{eq:[0,0,1]},{eq:[1,0,0]}]);
+assert.deepEqual(batch[0],{windows:[],best:null});assert.deepEqual(batch[1],saved);
