@@ -54,13 +54,18 @@
   const stage=['新月附近','娥眉月 · 渐盈','上弦附近','盈凸月 · 渐盈','满月附近','亏凸月 · 渐亏','下弦附近','残月 · 渐亏'][Math.floor((angle+22.5)/45)%8];
   return {start:+start,angle,fraction,stage,events};
  }
- function savedTargetPlans(A,lat,lon,start,targets){
+ function savedTargetPlans(A,lat,lon,start,targets,moonBelow=false){
   if(!targets.length)return [];
   const obs=new A.Observer(lat,lon,0),sky=[];
   for(let i=0;i<=144;i++){
    const time=+start+(i+.5)*STEP,t=new Date(time),q=A.Equator('Sun',t,obs,true,true);
    const sun=A.Horizon(t,obs,q.ra,q.dec,'normal').altitude;
-   const up=sun<=-18&&i<144?A.Rotation_EQJ_HOR(t,obs).rot.map(row=>row[2]):null;
+   let up=null;
+   if(i<144&&sun<=-18){
+    const moon=moonBelow?A.Equator('Moon',t,obs,true,true):null;
+    if(!moon||A.Horizon(t,obs,moon.ra,moon.dec,'normal').altitude<0)
+     up=A.Rotation_EQJ_HOR(t,obs).rot.map(row=>row[2]);
+   }
    sky.push({time,sun,up});
   }
   return targets.map(target=>{
@@ -75,8 +80,8 @@
    return {windows:spans,best};
   });
  }
- function savedTargetPlan(A,lat,lon,start,target){
-  return savedTargetPlans(A,lat,lon,start,[target])[0];
+ function savedTargetPlan(A,lat,lon,start,target,moonBelow=false){
+  return savedTargetPlans(A,lat,lon,start,[target],moonBelow)[0];
  }
  function altitudeTrack(A,lat,lon,start,target){
   const obs=new A.Observer(lat,lon,0),samples=[];

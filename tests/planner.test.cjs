@@ -55,3 +55,15 @@ assert.deepEqual(P.savedTargetPlan(A,89,0,new Date('2026-06-21T12:00:00Z'),{eq:[
 
 const batchStart=new Date('2026-09-22T12:00:00Z'),batch=P.savedTargetPlans(A,0,0,batchStart,[{eq:[0,0,1]},{eq:[1,0,0]}]);
 assert.deepEqual(batch[0],{windows:[],best:null});assert.deepEqual(batch[1],saved);
+
+let filteredCount=0,originalCount=0;
+for(let day=1;day<=14;day+=2){
+ const t=Date.UTC(2026,11,day,12),obj={eq:[1,0,0]},base=P.savedTargetPlan(A,0,0,t,obj);
+ const filtered=P.savedTargetPlan(A,0,0,t,obj,true);
+ for(let i=0;i<144;i++){
+  const instant=t+(i+.5)*600000,has=plan=>plan.windows.some(w=>w.start<=instant&&instant<w.end);
+  originalCount+=Number(has(base));filteredCount+=Number(has(filtered));
+  assert.equal(has(filtered),has(base)&&altitude('Moon',instant)<0);
+ }
+}
+assert(filteredCount>0&&filteredCount<originalCount);
