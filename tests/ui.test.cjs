@@ -105,6 +105,15 @@ run("var originalFavorites=notes;notes={Moon:'',M31:'',M42:''};showSavedPlan(new
 const favorites=body().querySelector('select');assert.equal(favorites.value,'M42');assert.deepEqual(Array.from(favorites.options,o=>o.value),['M31','M42']);
 favorites.value='M31';favorites.dispatchEvent(new w.Event('change'));assert(!body().querySelector('select').disabled);clickText('仅显示月亮在地平线下的时段');clickText('比较收藏天体');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');assert(text().includes('个收藏目标符合暗夜条件'));assert(!Array.from(body().querySelectorAll('.planner-card b')).some(x=>x.textContent==='月亮'));
 clickText('返回收藏天体计划');assert.equal(body().querySelector('select').value,'M31');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');run('notes=originalFavorites');click('close');
+const realNow=w.Date.now;w.Date.now=()=>Date.parse('2026-12-21T12:00:00Z');
+run("var savedCfg=[cfg.lat,cfg.lon];cfg.lat=0;cfg.lon=0;notes={M42:''};showSavedPlan(new Date(Date.now()),'M42')");
+clickText('仅显示月亮在地平线下的时段');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');
+clickText('仅显示月亮在地平线下的时段');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'false');
+const planned=run("SkyPlanner.savedTargetPlan(A,0,0,new Date(Date.now()),byId.get('M42')).best.time");
+clickText('提醒我在推荐时刻观测');assert.equal(body().querySelector('#reminderTime').value,w.SkyReminders.localInput(planned));assert(text().includes('猎户座大星云'));
+clickText('返回收藏天体计划');assert.equal(body().querySelector('select').value,'M42');
+w.Date.now=()=>planned+120000;run("showSavedPlan(new Date('2026-12-21T12:00:00Z'),'M42')");assert(!text().includes('提醒我在推荐时刻观测'));
+w.Date.now=realNow;run('[cfg.lat,cfg.lon]=savedCfg;notes=originalFavorites');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");
