@@ -113,6 +113,11 @@ const planned=run("SkyPlanner.savedTargetPlan(A,0,0,new Date(Date.now()),byId.ge
 clickText('提醒我在推荐时刻观测');assert.equal(body().querySelector('#reminderTime').value,w.SkyReminders.localInput(planned));assert(text().includes('猎户座大星云'));
 clickText('返回收藏天体计划');assert.equal(body().querySelector('select').value,'M42');
 w.Date.now=()=>planned+120000;run("showSavedPlan(new Date('2026-12-21T12:00:00Z'),'M42')");assert(!text().includes('提醒我在推荐时刻观测'));
+const departure=body().querySelector('input[type=datetime-local]');
+departure.value='2026-12-23T18:30';clickText('按此时刻重新规划');
+assert.equal(body().querySelector('input[type=datetime-local]').value,'2026-12-23T18:30');assert.equal(body().querySelector('select').value,'M42');
+clickText('仅显示月亮在地平线下的时段');clickText('比较收藏天体');clickText('返回收藏天体计划');
+assert.equal(body().querySelector('input[type=datetime-local]').value,'2026-12-23T18:30');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');
 w.Date.now=realNow;run('[cfg.lat,cfg.lon]=savedCfg;notes=originalFavorites');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
