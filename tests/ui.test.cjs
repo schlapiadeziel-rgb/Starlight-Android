@@ -119,6 +119,13 @@ assert.equal(body().querySelector('input[type=datetime-local]').value,'2026-12-2
 clickText('仅显示月亮在地平线下的时段');clickText('比较收藏天体');clickText('返回收藏天体计划');
 assert.equal(body().querySelector('input[type=datetime-local]').value,'2026-12-23T18:30');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');
 w.Date.now=realNow;run('[cfg.lat,cfg.lon]=savedCfg;notes=originalFavorites');click('close');
+run("var originalBatch=SkyPlanner.savedTargetPlans;SkyPlanner.savedTargetPlans=()=>[{best:{alt:30,time:600000},windows:[{start:0,end:1200000}]},{best:{alt:70,time:1200000},windows:[{start:600000,end:1800000}]},{best:{alt:40,time:2400000},windows:[{start:1200000,end:4800000}]}];showSavedComparison(new Date(0),[{name:'最早'},{name:'最高'},{name:'最长'}],'M31')");
+const compareSort=body().querySelector('select'),firstComparison=()=>body().querySelector('.planner-card b').textContent;
+assert.equal(firstComparison(),'最早');
+compareSort.value='highest';compareSort.dispatchEvent(new w.Event('change'));assert.equal(firstComparison(),'最高');
+compareSort.value='longest';compareSort.dispatchEvent(new w.Event('change'));assert.equal(firstComparison(),'最长');assert(body().querySelector('.planner-card').textContent.includes('60 分钟'));
+clickText('仅显示月亮在地平线下的时段');assert.equal(body().querySelector('select').value,'longest');assert.equal(firstComparison(),'最长');
+run('SkyPlanner.savedTargetPlans=originalBatch');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");
