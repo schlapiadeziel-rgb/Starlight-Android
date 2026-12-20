@@ -103,7 +103,7 @@ clickText('查看 24 小时高度曲线');clickText('返回天体资料');clickT
 clickText('查看本站资料');clickText('在星图中定位');assert.equal(run('selected.id'),'M42');tourReturn().click();assert(text().includes('第 2 / 2 站 · 猎户座大星云'));click('close');run('selected=null');
 run("var originalFavorites=notes;notes={Moon:'',M31:'',M42:''};showSavedPlan(new Date('2026-12-21T12:00:00Z'),'M42')");
 const favorites=body().querySelector('select');assert.equal(favorites.value,'M42');assert.deepEqual(Array.from(favorites.options,o=>o.value),['M31','M42']);
-favorites.value='M31';favorites.dispatchEvent(new w.Event('change'));assert(!body().querySelector('select').disabled);clickText('仅显示月亮在地平线下的时段');clickText('比较收藏天体');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');assert(text().includes('个收藏目标符合暗夜条件'));assert(!Array.from(body().querySelectorAll('.planner-card b')).some(x=>x.textContent==='月亮'));
+favorites.value='M31';favorites.dispatchEvent(new w.Event('change'));assert(!body().querySelector('select').disabled);clickText('仅显示月亮在地平线下的时段');clickText('比较收藏天体');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');assert(text().includes('个目标符合条件')||text().includes('没有同时满足暗夜'));assert(!Array.from(body().querySelectorAll('.planner-card b')).some(x=>x.textContent==='月亮'));
 clickText('返回收藏天体计划');assert.equal(body().querySelector('select').value,'M31');assert.equal(body().querySelector('.search-horizon').getAttribute('aria-pressed'),'true');run('notes=originalFavorites');click('close');
 const realNow=w.Date.now;w.Date.now=()=>Date.parse('2026-12-21T12:00:00Z');
 run("var savedCfg=[cfg.lat,cfg.lon];cfg.lat=0;cfg.lon=0;notes={M42:''};showSavedPlan(new Date(Date.now()),'M42')");
@@ -125,6 +125,9 @@ assert.equal(firstComparison(),'最早');
 compareSort.value='highest';compareSort.dispatchEvent(new w.Event('change'));assert.equal(firstComparison(),'最高');
 compareSort.value='longest';compareSort.dispatchEvent(new w.Event('change'));assert.equal(firstComparison(),'最长');assert(body().querySelector('.planner-card').textContent.includes('60 分钟'));
 clickText('仅显示月亮在地平线下的时段');assert.equal(body().querySelector('select').value,'longest');assert.equal(firstComparison(),'最长');
+const minimum=body().querySelector('[aria-label="最短连续观测时长"]');
+minimum.value='60';minimum.dispatchEvent(new w.Event('change'));assert.equal(body().querySelectorAll('.planner-card').length,1);assert.equal(firstComparison(),'最长');
+minimum.value='120';minimum.dispatchEvent(new w.Event('change'));assert.equal(body().querySelectorAll('.planner-card').length,0);assert(text().includes('可降低最短连续时长'));
 run('SkyPlanner.savedTargetPlans=originalBatch');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
