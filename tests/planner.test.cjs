@@ -67,3 +67,7 @@ for(let day=1;day<=14;day+=2){
  }
 }
 assert(filteredCount>0&&filteredCount<originalCount);
+
+assert.deepEqual(P.overlapWindows([{start:0,end:20},{start:30,end:50}],
+ [{start:5,end:10},{start:20,end:30},{start:40,end:60}]),[{start:5,end:10},{start:40,end:50}]);
+assert.deepEqual(P.overlapWindows([],[{start:0,end:10}]),[]);

@@ -83,6 +83,17 @@
  function savedTargetPlan(A,lat,lon,start,target,moonBelow=false){
   return savedTargetPlans(A,lat,lon,start,[target],moonBelow)[0];
  }
+ // Windows are sorted, half-open intervals. Touching endpoints give no overlap.
+ function overlapWindows(a,b){
+  const out=[];let i=0,j=0;
+  while(i<a.length&&j<b.length){
+   const first=a[i],second=b[j],start=Math.max(first.start,second.start),end=Math.min(first.end,second.end);
+   if(end>start)out.push({start,end});
+   if(first.end<=second.end)i++;
+   if(second.end<=first.end)j++;
+  }
+  return out;
+ }
  function altitudeTrack(A,lat,lon,start,target){
   const obs=new A.Observer(lat,lon,0),samples=[];
   for(let i=0;i<=48;i++){
@@ -104,6 +115,6 @@
  function nightPeak(samples){
   return samples.reduce((best,s)=>s.sun<=-6&&s.alt>=20&&(!best||s.alt>best.alt)?s:best,null);
  }
- root.SkyPlanner={build,moonCalendar,weatherHints,altitudeTrack,nightPeak,savedTargetPlan,savedTargetPlans};
+ root.SkyPlanner={build,moonCalendar,weatherHints,altitudeTrack,nightPeak,savedTargetPlan,savedTargetPlans,overlapWindows};
  if(typeof module!=='undefined')module.exports=root.SkyPlanner;
 })(typeof window==='undefined'?globalThis:window);

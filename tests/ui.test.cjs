@@ -128,6 +128,11 @@ clickText('仅显示月亮在地平线下的时段');assert.equal(body().querySe
 const minimum=body().querySelector('[aria-label="最短连续观测时长"]');
 minimum.value='60';minimum.dispatchEvent(new w.Event('change'));assert.equal(body().querySelectorAll('.planner-card').length,1);assert.equal(firstComparison(),'最长');
 minimum.value='120';minimum.dispatchEvent(new w.Event('change'));assert.equal(body().querySelectorAll('.planner-card').length,0);assert(text().includes('可降低最短连续时长'));
+minimum.value='0';minimum.dispatchEvent(new w.Event('change'));
+run("showSharedSavedWindows(new Date(0),[{id:'M31',name:'甲'},{id:'M42',name:'乙'},{id:'M33',name:'丙'}],'M31',true,'longest',10,SkyPlanner.savedTargetPlans())");
+assert.equal(body().querySelector('select').value,'M31');
+assert.deepEqual(Array.from(body().querySelectorAll('.planner-card b'),x=>x.textContent),['乙']);
+assert(body().querySelector('.planner-card').textContent.includes('10 分钟'));
 run('SkyPlanner.savedTargetPlans=originalBatch');click('close');
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
