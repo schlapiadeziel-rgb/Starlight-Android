@@ -133,7 +133,12 @@ run("showSharedSavedWindows(new Date(0),[{id:'M31',name:'甲'},{id:'M42',name:'�
 assert.equal(body().querySelector('select').value,'M31');
 assert.deepEqual(Array.from(body().querySelectorAll('.planner-card b'),x=>x.textContent),['乙']);
 assert(body().querySelector('.planner-card').textContent.includes('10 分钟'));
+run("showSharedSavedWindows(new Date(0),[byId.get('M31'),byId.get('M42')],'M31',true,'longest',10,SkyPlanner.savedTargetPlans())");
+clickText('预览两目标方位');assert.deepEqual(Array.from(body().querySelectorAll('.planner-card b'),x=>x.textContent),['仙女座星系','猎户座大星云']);
+clickText('返回共同观测时段');assert.equal(body().querySelector('select').value,'M31');
+clickText('预览两目标方位');clickText('在星图定位猎户座大星云');assert.equal(run('selected.id'),'M42');assert(Math.abs(run('+now()')-900000)<3000);run('offset=0;selected=null;calculate()');
 run('SkyPlanner.savedTargetPlans=originalBatch');click('close');
+assert.equal(camera,false);click('ar');clickText('开启相机 AR');assert(camera);
 run('nativeCameraReady(48,0);render();');assert(w.document.body.classList.contains('ar'));assert.equal(w.document.getElementById('time').textContent,'◷ 现在');
 // Simulate a device rotation without recreating the WebView: target/time remain intact.
 run("selected=byId.get('conOri');offset=0;");
